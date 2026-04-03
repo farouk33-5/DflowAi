@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>DealFlow AI — Smart Sales CRM</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #0057FF;
+    --primary-light: #E8F0FF;
+    --primary-dark: #0040CC;
+    --success: #00C896;
+    --warning: #FF9500;
+    --danger: #FF3B30;
+    --bg: #F5F7FF;
+    --surface: #FFFFFF;
+    --border: #E8ECF4;
+    --text: #0D1421;
+    --muted: #6B7A99;
+    --hot: #FF3B30;
+    --warm: #FF9500;
+    --cold: #0057FF;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+  h1,h2,h3 { font-family: 'Syne', sans-serif; }
+
+  /* ── AUTH ─────────────────────────────────── */
+  #auth-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .auth-header {
+    background: linear-gradient(135deg, #0057FF 0%, #003DB5 100%);
+    padding: 60px 24px 40px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .auth-header::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 200px; height: 200px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 50%;
+  }
+  .auth-header::after {
+    content: '';
+    position: absolute;
+    bottom: -60px; left: -20px;
+    width: 160px; height: 160px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 50%;
+  }
+  .auth-logo { font-size: 52px; margin-bottom: 12px; position: relative; z-index:1; }
+  .auth-title { color: #fff; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; position: relative; z-index:1; }
+  .auth-sub { color: rgba(255,255,255,0.75); font-size: 13px; margin-top: 6px; position: relative; z-index:1; }
+  .auth-body { flex: 1; padding: 32px 24px; background: var(--surface); }
+  .auth-toggle { display: flex; background: var(--bg); border-radius: 14px; padding: 4px; margin-bottom: 28px; }
+  .auth-toggle button {
+    flex: 1; padding: 10px; border: none; border-radius: 10px;
+    background: transparent; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer;
+    transition: all 0.2s;
+  }
+  .auth-toggle button.active { background: var(--surface); color: var(--primary); box-shadow: 0 2px 8px rgba(0,87,255,0.15); }
+  .auth-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .auth-input {
+    width: 100%; padding: 14px 16px; border: 1.5px solid var(--border);
+    border-radius: 12px; font-size: 15px; font-family: 'DM Sans', sans-serif;
+    color: var(--text); background: var(--bg); margin-bottom: 16px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .auth-input:focus { border-color: var(--primary); background: var(--surface); }
+  .auth-btn {
+    width: 100%; padding: 16px; background: var(--primary);
+    color: #fff; border: none; border-radius: 14px;
+    font-size: 16px; font-weight: 700; font-family: 'Syne', sans-serif;
+    cursor: pointer; margin-top: 4px; transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .auth-btn:active { transform: scale(0.98); background: var(--primary-dark); }
+  .auth-error { background: #FFF0EF; border: 1px solid #FFD0CE; border-radius: 10px; padding: 10px 14px; color: #CC1A0F; font-size: 13px; margin-bottom: 16px; }
+  .auth-footer { text-align: center; padding: 20px; color: var(--muted); font-size: 12px; background: var(--surface); }
+
+  /* ── APP SHELL ────────────────────────────── */
+  #app-screen { display: none; flex-direction: column; min-height: 100vh; }
+  .top-bar {
+    background: linear-gradient(135deg, #0057FF 0%, #003DB5 100%);
+    padding: 52px 20px 20px;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .top-bar-row { display: flex; align-items: center; justify-content: space-between; }
+  .top-bar-greeting { color: rgba(255,255,255,0.8); font-size: 12px; }
+  .top-bar-name { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+  .top-bar-avatar {
+    width: 38px; height: 38px; background: rgba(255,255,255,0.2);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; cursor: pointer; border: 2px solid rgba(255,255,255,0.3);
+  }
+  .page-content { flex: 1; overflow-y: auto; padding-bottom: 80px; }
+
+  /* ── BOTTOM NAV ───────────────────────────── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; padding: 8px 0 20px; z-index: 200;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    gap: 3px; cursor: pointer; padding: 6px 0; border: none; background: none;
+    transition: all 0.2s;
+  }
+  .nav-icon { font-size: 22px; transition: transform 0.2s; }
+  .nav-label { font-size: 10px; font-weight: 600; color: var(--muted); transition: color 0.2s; }
+  .nav-item.active .nav-label { color: var(--primary); }
+  .nav-item.active .nav-icon { transform: scale(1.1); }
+  .nav-dot {
+    width: 4px; height: 4px; background: var(--primary);
+    border-radius: 50%; display: none;
+  }
+  .nav-item.active .nav-dot { display: block; }
+
+  /* ── PAGES ───────────────────────────────── */
+  .page { display: none; animation: fadeUp 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── CARDS & COMPONENTS ──────────────────── */
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 20px 16px 8px; }
+  .metric-card {
+    background: var(--surface); border-radius: 18px; padding: 18px;
+    border: 1.5px solid var(--border); position: relative; overflow: hidden;
+  }
+  .metric-card::before {
+    content: ''; position: absolute; top: -20px; right: -20px;
+    width: 80px; height: 80px; border-radius: 50%; opacity: 0.08;
+  }
+  .metric-card.hot::before { background: var(--hot); }
+  .metric-card.green::before { background: var(--success); }
+  .metric-card.blue::before { background: var(--primary); }
+  .metric-card.purple::before { background: #8B5CF6; }
+  .metric-num { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; line-height: 1; }
+  .metric-num.hot { color: var(--hot); }
+  .metric-num.green { color: var(--success); }
+  .metric-num.blue { color: var(--primary); }
+  .metric-num.purple { color: #8B5CF6; }
+  .metric-label { font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 4px; }
+  .metric-sub { font-size: 11px; margin-top: 6px; font-weight: 600; opacity: 0.7; }
+  .metric-sub.hot { color: var(--hot); }
+  .metric-sub.green { color: var(--success); }
+  .metric-sub.blue { color: var(--primary); }
+  .metric-sub.purple { color: #8B5CF6; }
+
+  .quick-actions { display: flex; gap: 10px; padding: 8px 16px 16px; }
+  .qa-btn {
+    flex: 1; padding: 12px 6px; border-radius: 14px; border: 1.5px solid;
+    background: transparent; font-family: 'DM Sans', sans-serif;
+    font-size: 12px; font-weight: 700; cursor: pointer; text-align: center;
+    transition: all 0.15s; line-height: 1.4;
+  }
+  .qa-btn:active { transform: scale(0.96); }
+  .qa-btn.blue { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+  .qa-btn.green { border-color: var(--success); color: var(--success); background: #E6FBF5; }
+  .qa-btn.orange { border-color: var(--warning); color: var(--warning); background: #FFF5E6; }
+
+  .section-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; padding: 8px 16px 12px; }
+
+  .lead-card {
+    background: var(--surface); margin: 0 16px 10px; border-radius: 16px;
+    border: 1.5px solid var(--border); padding: 16px; transition: all 0.2s;
+  }
+  .lead-card:active { transform: scale(0.99); }
+  .lead-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
+  .lead-name { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+  .lead-company { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .status-badge {
+    padding: 4px 10px; border-radius: 20px; font-size: 11px;
+    font-weight: 700; font-family: 'Syne', sans-serif; letter-spacing: 0.3px;
+  }
+  .status-badge.hot { background: rgba(255,59,48,0.12); color: var(--hot); }
+  .status-badge.warm { background: rgba(255,149,0,0.12); color: var(--warning); }
+  .status-badge.cold { background: rgba(0,87,255,0.12); color: var(--primary); }
+  .lead-info { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .lead-value { font-size: 13px; color: var(--primary); font-weight: 600; margin: 6px 0 10px; }
+  .lead-actions { display: flex; gap: 8px; }
+  .la-btn {
+    flex: 1; padding: 8px 4px; border-radius: 10px; border: 1.5px solid;
+    background: transparent; font-size: 11px; font-weight: 700;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; text-align: center; transition: all 0.15s;
+  }
+  .la-btn:active { transform: scale(0.96); }
+  .la-btn.blue { border-color: var(--primary); color: var(--primary); }
+  .la-btn.teal { border-color: #14B8A6; color: #14B8A6; }
+  .la-btn.purple { border-color: #8B5CF6; color: #8B5CF6; }
+
+  /* Search bar */
+  .search-bar {
+    margin: 16px 16px 8px; position: relative;
+  }
+  .search-bar input {
+    width: 100%; padding: 12px 16px 12px 42px; border: 1.5px solid var(--border);
+    border-radius: 12px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+    background: var(--surface); color: var(--text); outline: none;
+  }
+  .search-bar input:focus { border-color: var(--primary); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 16px; }
+
+  /* Filter tabs */
+  .filter-tabs { display: flex; gap: 8px; padding: 0 16px 16px; overflow-x: auto; }
+  .filter-tabs::-webkit-scrollbar { display: none; }
+  .filter-tab {
+    padding: 8px 14px; border-radius: 20px; border: 1.5px solid var(--border);
+    background: var(--surface); font-size: 12px; font-weight: 700;
+    font-family: 'DM Sans', sans-serif; color: var(--muted); cursor: pointer;
+    white-space: nowrap; transition: all 0.2s;
+  }
+  .filter-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  /* Proposals */
+  .proposal-card {
+    background: var(--surface); margin: 0 16px 10px; border-radius: 16px;
+    border: 1.5px solid var(--border); padding: 16px;
+  }
+  .proposal-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; }
+  .proposal-template { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .proposal-stats { display: flex; gap: 12px; margin: 12px 0; background: var(--bg); border-radius: 10px; padding: 10px 14px; }
+  .pstat { flex: 1; text-align: center; }
+  .pstat-num { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; color: var(--primary); }
+  .pstat-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  /* Analytics */
+  .points-card {
+    margin: 16px; background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
+    border-radius: 20px; padding: 28px 24px; text-align: center; color: #fff;
+    position: relative; overflow: hidden;
+  }
+  .points-card::before {
+    content: '';
+    position: absolute; top: -30px; right: -30px;
+    width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 50%;
+  }
+  .points-big { font-family: 'Syne', sans-serif; font-size: 56px; font-weight: 800; line-height: 1; }
+  .points-label { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+  .points-row { display: flex; justify-content: space-around; margin-top: 20px; }
+  .prow-item { text-align: center; }
+  .prow-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; }
+  .prow-lbl { font-size: 11px; opacity: 0.75; margin-top: 2px; }
+
+  .progress-card { background: var(--surface); margin: 0 16px 12px; border-radius: 16px; border: 1.5px solid var(--border); padding: 16px; }
+  .progress-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .progress-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; }
+  .progress-pct { font-size: 13px; font-weight: 700; color: var(--primary); }
+  .progress-bar { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+  .fill-blue { background: linear-gradient(90deg, var(--primary), #60A5FA); }
+  .fill-purple { background: linear-gradient(90deg, #8B5CF6, #C084FC); }
+
+  .leaderboard-card { background: var(--surface); margin: 0 16px 12px; border-radius: 16px; border: 1.5px solid var(--border); padding: 16px; }
+  .lb-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .lb-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .lb-rank { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; width: 28px; text-align: center; }
+  .lb-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .lb-name { flex: 1; font-size: 14px; font-weight: 600; }
+  .lb-pts { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 800; color: var(--primary); }
+
+  /* Settings */
+  .settings-section { margin: 16px 16px 0; }
+  .settings-group { background: var(--surface); border-radius: 16px; border: 1.5px solid var(--border); overflow: hidden; margin-bottom: 16px; }
+  .settings-item { display: flex; align-items: center; padding: 16px; border-bottom: 1px solid var(--border); gap: 12px; cursor: pointer; }
+  .settings-item:last-child { border-bottom: none; }
+  .settings-item:active { background: var(--bg); }
+  .settings-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .settings-text { flex: 1; }
+  .settings-label { font-size: 14px; font-weight: 600; }
+  .settings-desc { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .settings-arrow { color: var(--muted); font-size: 16px; }
+
+  /* Toggle */
+  .toggle { width: 44px; height: 26px; border-radius: 13px; border: none; cursor: pointer; position: relative; transition: background 0.3s; flex-shrink: 0; }
+  .toggle.off { background: #E5E7EB; }
+  .toggle.on { background: var(--primary); }
+  .toggle::after { content: ''; position: absolute; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.2); transition: left 0.3s; }
+  .toggle.off::after { left: 3px; }
+  .toggle.on::after { left: 21px; }
+
+  .user-card { background: linear-gradient(135deg, #0057FF 0%, #003DB5 100%); margin: 16px 16px 4px; border-radius: 18px; padding: 20px; color: #fff; display: flex; align-items: center; gap: 14px; }
+  .user-avatar { width: 52px; height: 52px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; border: 2px solid rgba(255,255,255,0.4); }
+  .user-name { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; }
+  .user-email { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+  .user-tier { font-size: 11px; background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 10px; margin-top: 6px; display: inline-block; font-weight: 600; }
+
+  .logout-btn {
+    width: calc(100% - 32px); margin: 8px 16px 16px; padding: 16px;
+    background: #FFF0EF; border: 1.5px solid #FFD0CE; border-radius: 14px;
+    color: var(--danger); font-size: 15px; font-weight: 700;
+    font-family: 'Syne', sans-serif; cursor: pointer; transition: all 0.2s;
+  }
+  .logout-btn:active { background: #FFE4E2; }
+
+  /* Modal for adding lead */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    z-index: 300; align-items: flex-end; justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 24px 24px 0 0;
+    width: 100%; max-height: 90vh; overflow-y: auto;
+    padding: 24px; animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; margin-bottom: 20px; }
+  .modal-input {
+    width: 100%; padding: 13px 16px; border: 1.5px solid var(--border);
+    border-radius: 12px; font-size: 15px; font-family: 'DM Sans', sans-serif;
+    color: var(--text); background: var(--bg); margin-bottom: 12px; outline: none;
+  }
+  .modal-input:focus { border-color: var(--primary); background: var(--surface); }
+  .modal-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .modal-row { display: flex; gap: 10px; }
+  .modal-row .modal-input { flex: 1; }
+  .status-pills { display: flex; gap: 8px; margin-bottom: 16px; }
+  .status-pill {
+    flex: 1; padding: 10px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: var(--bg); text-align: center; font-size: 12px; font-weight: 700;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; transition: all 0.2s;
+  }
+  .status-pill.hot.active { background: rgba(255,59,48,0.12); border-color: var(--hot); color: var(--hot); }
+  .status-pill.warm.active { background: rgba(255,149,0,0.12); border-color: var(--warning); color: var(--warning); }
+  .status-pill.cold.active { background: rgba(0,87,255,0.12); border-color: var(--primary); color: var(--primary); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: #fff; padding: 12px 20px; border-radius: 12px;
+    font-size: 14px; font-weight: 500; opacity: 0; transition: all 0.3s; z-index: 500;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Empty state */
+  .empty-state { padding: 48px 24px; text-align: center; }
+  .empty-icon { font-size: 52px; margin-bottom: 12px; }
+  .empty-title { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* Follow-up row */
+  .followup-row {
+    background: var(--surface); margin: 0 16px 8px; border-radius: 14px;
+    border: 1.5px solid var(--border); padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .followup-name { font-size: 14px; font-weight: 600; }
+  .followup-co { font-size: 12px; color: var(--muted); margin-top: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ── AUTH SCREEN ─────────────────────────── -->
+<div id="auth-screen">
+  <div class="auth-header">
+    <div class="auth-logo">🚀</div>
+    <h1 class="auth-title">DealFlow AI</h1>
+    <p class="auth-sub">Smart Sales CRM</p>
+  </div>
+  <div class="auth-body">
+    <div class="auth-toggle">
+      <button class="active" id="btn-signin" onclick="toggleAuth('signin')">Sign In</button>
+      <button id="btn-signup" onclick="toggleAuth('signup')">Sign Up</button>
+    </div>
+    <div id="auth-error" class="auth-error" style="display:none"></div>
+    <div id="signup-name-wrap" style="display:none">
+      <p class="auth-label">Full Name</p>
+      <input type="text" id="auth-name" class="auth-input" placeholder="Your full name">
+    </div>
+    <p class="auth-label">Email Address</p>
+    <input type="email" id="auth-email" class="auth-input" placeholder="you@example.com">
+    <p class="auth-label">Password</p>
+    <input type="password" id="auth-password" class="auth-input" placeholder="Min 6 characters">
+    <button class="auth-btn" id="auth-submit-btn" onclick="handleAuth()">Sign In</button>
+    <p style="text-align:center; margin-top:16px; font-size:12px; color:var(--muted)">
+      Demo: use any email & password (6+ chars)
+    </p>
+  </div>
+  <div class="auth-footer">© 2026 DealFlow AI — Smart Sales CRM</div>
+</div>
+
+<!-- ── APP SCREEN ──────────────────────────── -->
+<div id="app-screen">
+  <div class="top-bar">
+    <div class="top-bar-row">
+      <div>
+        <div class="top-bar-greeting" id="greeting">Good morning,</div>
+        <div class="top-bar-name" id="user-display-name">Sales Pro</div>
+      </div>
+      <div class="top-bar-avatar" onclick="goTo('settings')">👤</div>
+    </div>
+  </div>
+
+  <div class="page-content">
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-home">
+      <div class="quick-actions">
+        <button class="qa-btn blue" onclick="showToast('🎤 Voice recording coming soon!')">🎤<br>Voice Note</button>
+        <button class="qa-btn green" onclick="openAddLead()">➕<br>New Lead</button>
+        <button class="qa-btn orange" onclick="openAddProposal()">📄<br>Proposal</button>
+      </div>
+      <p class="section-title">Your Performance</p>
+      <div class="metrics-grid">
+        <div class="metric-card hot">
+          <div class="metric-num hot" id="m-hot">0</div>
+          <div class="metric-label">Hot Leads</div>
+          <div class="metric-sub hot">🔥 Priority</div>
+        </div>
+        <div class="metric-card green">
+          <div class="metric-num green" id="m-won">0</div>
+          <div class="metric-label">Deals Won</div>
+          <div class="metric-sub green">✅ Closed</div>
+        </div>
+        <div class="metric-card blue">
+          <div class="metric-num blue" id="m-total">0</div>
+          <div class="metric-label">Total Leads</div>
+          <div class="metric-sub blue">📋 Pipeline</div>
+        </div>
+        <div class="metric-card purple">
+          <div class="metric-num purple" id="m-points">0</div>
+          <div class="metric-label">Points</div>
+          <div class="metric-sub purple">⭐ Earned</div>
+        </div>
+      </div>
+      <p class="section-title" style="margin-top:8px">Today's Follow-ups</p>
+      <div id="followups-list">
+        <div class="empty-state">
+          <div class="empty-icon">✨</div>
+          <div class="empty-title">All caught up!</div>
+          <div class="empty-sub">No follow-ups scheduled for today</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEADS -->
+    <div class="page" id="page-leads">
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" placeholder="Search leads..." id="lead-search" oninput="renderLeads()">
+      </div>
+      <div class="filter-tabs">
+        <button class="filter-tab active" data-filter="all" onclick="setFilter(this,'all')">All (<span id="fc-all">0</span>)</button>
+        <button class="filter-tab" data-filter="hot" onclick="setFilter(this,'hot')">🔥 Hot (<span id="fc-hot">0</span>)</button>
+        <button class="filter-tab" data-filter="warm" onclick="setFilter(this,'warm')">🌡️ Warm (<span id="fc-warm">0</span>)</button>
+        <button class="filter-tab" data-filter="cold" onclick="setFilter(this,'cold')">❄️ Cold (<span id="fc-cold">0</span>)</button>
+      </div>
+      <div id="leads-list"></div>
+    </div>
+
+    <!-- PROPOSALS -->
+    <div class="page" id="page-proposals">
+      <div style="padding:16px 16px 8px; display:flex; justify-content:space-between; align-items:center">
+        <p class="section-title" style="padding:0">All Proposals</p>
+        <button style="background:var(--primary);color:#fff;border:none;border-radius:10px;padding:8px 14px;font-size:12px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer" onclick="openAddProposal()">+ New</button>
+      </div>
+      <div id="proposals-list"></div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="page" id="page-analytics">
+      <div class="points-card">
+        <div class="points-big" id="an-points">0</div>
+        <div class="points-label">Total Points Earned</div>
+        <div class="points-row">
+          <div class="prow-item"><div class="prow-num" id="an-calls">0</div><div class="prow-lbl">Calls</div></div>
+          <div class="prow-item"><div class="prow-num" id="an-props">0</div><div class="prow-lbl">Proposals</div></div>
+          <div class="prow-item"><div class="prow-num" id="an-deals">0</div><div class="prow-lbl">Deals</div></div>
+        </div>
+      </div>
+      <p class="section-title">Daily Goal</p>
+      <div class="progress-card">
+        <div class="progress-header">
+          <span class="progress-title">Daily Target (100 pts)</span>
+          <span class="progress-pct" id="daily-pct">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill fill-blue" id="daily-bar" style="width:0%"></div></div>
+      </div>
+      <p class="section-title">Weekly Goal</p>
+      <div class="progress-card">
+        <div class="progress-header">
+          <span class="progress-title">Weekly Target (500 pts)</span>
+          <span class="progress-pct" id="weekly-pct">0%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill fill-purple" id="weekly-bar" style="width:0%"></div></div>
+      </div>
+      <p class="section-title">🏆 Leaderboard</p>
+      <div class="leaderboard-card" id="leaderboard"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="user-card">
+        <div class="user-avatar">👤</div>
+        <div>
+          <div class="user-name" id="s-name">Sales Pro</div>
+          <div class="user-email" id="s-email">user@example.com</div>
+          <div class="user-tier">⭐ Starter Plan</div>
+        </div>
+      </div>
+      <div class="settings-section">
+        <div class="settings-group">
+          <div class="settings-item">
+            <div class="settings-icon" style="background:#EFF6FF">🌙</div>
+            <div class="settings-text">
+              <div class="settings-label">Dark Mode</div>
+              <div class="settings-desc">Switch to dark theme</div>
+            </div>
+            <button class="toggle off" id="dark-toggle" onclick="toggleDarkMode(this)"></button>
+          </div>
+          <div class="settings-item">
+            <div class="settings-icon" style="background:#F0FDF4">🔔</div>
+            <div class="settings-text">
+              <div class="settings-label">Notifications</div>
+              <div class="settings-desc">Push notification alerts</div>
+            </div>
+            <button class="toggle on" id="notif-toggle" onclick="this.classList.toggle('on');this.classList.toggle('off')"></button>
+          </div>
+        </div>
+        <div class="settings-group">
+          <div class="settings-item" onclick="showToast('📊 Export feature coming soon!')">
+            <div class="settings-icon" style="background:#FFF7ED">📊</div>
+            <div class="settings-text">
+              <div class="settings-label">Export Data</div>
+              <div class="settings-desc">Download your CRM data as CSV</div>
+            </div>
+            <span class="settings-arrow">›</span>
+          </div>
+          <div class="settings-item" onclick="showToast('💳 Billing portal coming soon!')">
+            <div class="settings-icon" style="background:#FDF4FF">💳</div>
+            <div class="settings-text">
+              <div class="settings-label">Subscription</div>
+              <div class="settings-desc">Starter Plan — Upgrade for more</div>
+            </div>
+            <span class="settings-arrow">›</span>
+          </div>
+        </div>
+        <div class="settings-group">
+          <div class="settings-item" onclick="showToast('📖 Privacy policy at dealflowai.com')">
+            <div class="settings-icon" style="background:#F0FFF4">📖</div>
+            <div class="settings-text">
+              <div class="settings-label">Privacy Policy</div>
+            </div>
+            <span class="settings-arrow">›</span>
+          </div>
+          <div class="settings-item" onclick="showToast('❓ Support at help.dealflowai.com')">
+            <div class="settings-icon" style="background:#EFF6FF">❓</div>
+            <div class="settings-text">
+              <div class="settings-label">Help & Support</div>
+            </div>
+            <span class="settings-arrow">›</span>
+          </div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="logout()">🚪 Sign Out</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-home" onclick="goTo('home')">
+      <span class="nav-icon">🏠</span>
+      <span class="nav-label">Home</span>
+      <div class="nav-dot"></div>
+    </button>
+    <button class="nav-item" id="nav-leads" onclick="goTo('leads')">
+      <span class="nav-icon">👥</span>
+      <span class="nav-label">Leads</span>
+      <div class="nav-dot"></div>
+    </button>
+    <button class="nav-item" id="nav-proposals" onclick="goTo('proposals')">
+      <span class="nav-icon">📄</span>
+      <span class="nav-label">Proposals</span>
+      <div class="nav-dot"></div>
+    </button>
+    <button class="nav-item" id="nav-analytics" onclick="goTo('analytics')">
+      <span class="nav-icon">📊</span>
+      <span class="nav-label">Analytics</span>
+      <div class="nav-dot"></div>
+    </button>
+    <button class="nav-item" id="nav-settings" onclick="goTo('settings')">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-label">Settings</span>
+      <div class="nav-dot"></div>
+    </button>
+  </nav>
+</div>
+
+<!-- ── ADD LEAD MODAL ──────────────────────── -->
+<div class="modal-overlay" id="add-lead-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">➕ New Lead</div>
+    <p class="modal-label">Client Name *</p>
+    <input type="text" id="nl-name" class="modal-input" placeholder="e.g. Ahmed Al-Rashid">
+    <p class="modal-label">Company</p>
+    <input type="text" id="nl-company" class="modal-input" placeholder="e.g. TechCorp Ltd">
+    <div class="modal-row">
+      <div style="flex:1">
+        <p class="modal-label">Email</p>
+        <input type="email" id="nl-email" class="modal-input" placeholder="email@co.com">
+      </div>
+      <div style="flex:1">
+        <p class="modal-label">Phone</p>
+        <input type="tel" id="nl-phone" class="modal-input" placeholder="+1 234 5678">
+      </div>
+    </div>
+    <p class="modal-label">Deal Value ($)</p>
+    <input type="number" id="nl-value" class="modal-input" placeholder="e.g. 5000">
+    <p class="modal-label">Status</p>
+    <div class="status-pills">
+      <button class="status-pill hot" onclick="selectStatus('hot',this)">🔥 Hot</button>
+      <button class="status-pill warm active" onclick="selectStatus('warm',this)">🌡️ Warm</button>
+      <button class="status-pill cold" onclick="selectStatus('cold',this)">❄️ Cold</button>
+    </div>
+    <button class="auth-btn" onclick="saveLead()">Save Lead</button>
+    <button onclick="closeModal('add-lead-modal')" style="width:100%;padding:14px;background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;margin-top:8px">Cancel</button>
+  </div>
+</div>
+
+<!-- ── ADD PROPOSAL MODAL ──────────────────── -->
+<div class="modal-overlay" id="add-proposal-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📄 New Proposal</div>
+    <p class="modal-label">Title *</p>
+    <input type="text" id="np-title" class="modal-input" placeholder="e.g. Q2 Marketing Proposal">
+    <p class="modal-label">Template</p>
+    <div style="display:flex;gap:8px;margin-bottom:16px" id="template-picker">
+      <button class="status-pill cold active" style="font-size:11px" onclick="selectTemplate('basic',this)">Basic</button>
+      <button class="status-pill cold" style="font-size:11px" onclick="selectTemplate('professional',this)">Professional</button>
+      <button class="status-pill cold" style="font-size:11px" onclick="selectTemplate('enterprise',this)">Enterprise</button>
+    </div>
+    <p class="modal-label">Notes</p>
+    <textarea id="np-content" class="modal-input" rows="3" placeholder="Proposal details..." style="resize:none"></textarea>
+    <button class="auth-btn" onclick="saveProposal()">Create Proposal</button>
+    <button onclick="closeModal('add-proposal-modal')" style="width:100%;padding:14px;background:none;border:none;color:var(--muted);font-size:15px;cursor:pointer;margin-top:8px">Cancel</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ─────────────────────────────────────
+let state = {
+  user: null,
+  leads: [],
+  proposals: [],
+  points: 120,
+  filterStatus: 'all',
+  selectedStatus: 'warm',
+  selectedTemplate: 'basic',
+  darkMode: false,
+};
+
+// ── AUTH ──────────────────────────────────────
+let authMode = 'signin';
+function toggleAuth(mode) {
+  authMode = mode;
+  document.getElementById('btn-signin').classList.toggle('active', mode==='signin');
+  document.getElementById('btn-signup').classList.toggle('active', mode==='signup');
+  document.getElementById('signup-name-wrap').style.display = mode==='signup' ? 'block' : 'none';
+  document.getElementById('auth-submit-btn').textContent = mode==='signin' ? 'Sign In' : 'Create Account';
+  document.getElementById('auth-error').style.display = 'none';
+}
+
+function handleAuth() {
+  const email = document.getElementById('auth-email').value.trim();
+  const password = document.getElementById('auth-password').value;
+  const name = document.getElementById('auth-name').value.trim();
+  const errEl = document.getElementById('auth-error');
+
+  if (!email || !password) { errEl.style.display='block'; errEl.textContent='Please fill in all fields'; return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errEl.style.display='block'; errEl.textContent='Invalid email address'; return; }
+  if (password.length < 6) { errEl.style.display='block'; errEl.textContent='Password must be at least 6 characters'; return; }
+  if (authMode==='signup' && !name) { errEl.style.display='block'; errEl.textContent='Please enter your name'; return; }
+
+  errEl.style.display = 'none';
+  const displayName = authMode==='signup' ? name : email.split('@')[0].replace(/[._-]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  state.user = { name: displayName, email };
+  loadDemoData();
+  showApp();
+}
+
+function showApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'flex';
+  const hour = new Date().getHours();
+  const greet = hour < 12 ? 'Good morning,' : hour < 17 ? 'Good afternoon,' : 'Good evening,';
+  document.getElementById('greeting').textContent = greet;
+  document.getElementById('user-display-name').textContent = state.user.name;
+  document.getElementById('s-name').textContent = state.user.name;
+  document.getElementById('s-email').textContent = state.user.email;
+  updateDashboard();
+  renderLeads();
+  renderProposals();
+  updateAnalytics();
+}
+
+function logout() {
+  state = { user:null, leads:[], proposals:[], points:120, filterStatus:'all', selectedStatus:'warm', selectedTemplate:'basic', darkMode:false };
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('auth-email').value='';
+  document.getElementById('auth-password').value='';
+  document.getElementById('auth-name').value='';
+}
+
+// ── DEMO DATA ─────────────────────────────────
+function loadDemoData() {
+  state.leads = [
+    { id:1, clientName:'Ahmed Al-Rashid', company:'TechCorp', email:'ahmed@techcorp.com', phone:'+966 50 123 4567', dealValue:'15000', status:'hot', score:90, notes:'Interested in enterprise plan', nextFollowUpDate: new Date().toISOString() },
+    { id:2, clientName:'Sarah Johnson', company:'MediaGroup', email:'sarah@media.com', phone:'+1 555 234 5678', dealValue:'8500', status:'warm', score:65, notes:'Follow up after demo', nextFollowUpDate: new Date().toISOString() },
+    { id:3, clientName:'Omar Hassan', company:'BuildCo', email:'omar@build.co', phone:'+971 50 987 6543', dealValue:'22000', status:'hot', score:85, notes:'Budget approved', nextFollowUpDate: null },
+    { id:4, clientName:'Lisa Chen', company:'StartupXYZ', email:'lisa@startup.xyz', phone:'+1 555 876 5432', dealValue:'3000', status:'cold', score:30, notes:'Early stage', nextFollowUpDate: null },
+    { id:5, clientName:'Mohammed Al-Farsi', company:'InvestCo', email:'m@invest.co', phone:'+974 66 543 2100', dealValue:'50000', status:'warm', score:72, notes:'Request for proposal sent', nextFollowUpDate: null },
+  ];
+  state.proposals = [
+    { id:1, title:'Enterprise CRM Solution', template:'enterprise', content:'Full CRM deployment', status:'sent', viewCount:7, createdAt: new Date().toISOString() },
+    { id:2, title:'Starter Package - MediaGroup', template:'basic', content:'Basic setup', status:'viewed', viewCount:3, createdAt: new Date().toISOString() },
+    { id:3, title:'Q2 Marketing Strategy', template:'professional', content:'Comprehensive plan', status:'draft', viewCount:0, createdAt: new Date().toISOString() },
+  ];
+  state.points = 120;
+}
+
+// ── NAVIGATION ────────────────────────────────
+let currentPage = 'home';
+function goTo(page) {
+  document.getElementById('page-'+currentPage).classList.remove('active');
+  document.getElementById('nav-'+currentPage).classList.remove('active');
+  currentPage = page;
+  document.getElementById('page-'+page).classList.add('active');
+  document.getElementById('nav-'+page).classList.add('active');
+  if(page==='home') updateDashboard();
+  if(page==='analytics') updateAnalytics();
+}
+
+// ── DASHBOARD ─────────────────────────────────
+function updateDashboard() {
+  const hot = state.leads.filter(l=>l.status==='hot').length;
+  document.getElementById('m-hot').textContent = hot;
+  document.getElementById('m-won').textContent = 2;
+  document.getElementById('m-total').textContent = state.leads.length;
+  document.getElementById('m-points').textContent = state.points;
+
+  const today = new Date().toDateString();
+  const followups = state.leads.filter(l => l.nextFollowUpDate && new Date(l.nextFollowUpDate).toDateString()===today);
+  const el = document.getElementById('followups-list');
+  if (followups.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="empty-icon">✨</div><div class="empty-title">All caught up!</div><div class="empty-sub">No follow-ups scheduled for today</div></div>`;
+  } else {
+    el.innerHTML = followups.map(l=>`
+      <div class="followup-row">
+        <div><div class="followup-name">${l.clientName}</div><div class="followup-co">${l.company||'—'}</div></div>
+        <div class="status-badge ${l.status}">${l.status.toUpperCase()}</div>
+      </div>`).join('');
+  }
+}
+
+// ── LEADS ─────────────────────────────────────
+function setFilter(el, filter) {
+  document.querySelectorAll('.filter-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  state.filterStatus = filter;
+  renderLeads();
+}
+
+function renderLeads() {
+  const search = (document.getElementById('lead-search')?.value||'').toLowerCase();
+  let filtered = state.leads.filter(l => {
+    const matchSearch = l.clientName.toLowerCase().includes(search) || (l.company||'').toLowerCase().includes(search);
+    const matchStatus = state.filterStatus==='all' || l.status===state.filterStatus;
+    return matchSearch && matchStatus;
+  });
+  document.getElementById('fc-all').textContent = state.leads.length;
+  document.getElementById('fc-hot').textContent = state.leads.filter(l=>l.status==='hot').length;
+  document.getElementById('fc-warm').textContent = state.leads.filter(l=>l.status==='warm').length;
+  document.getElementById('fc-cold').textContent = state.leads.filter(l=>l.status==='cold').length;
+
+  const el = document.getElementById('leads-list');
+  if (!filtered.length) {
+    el.innerHTML=`<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-title">No leads found</div><div class="empty-sub">Try adjusting your search or add a new lead</div></div>`;
+    return;
+  }
+  el.innerHTML = filtered.map(l=>`
+    <div class="lead-card">
+      <div class="lead-top">
+        <div><div class="lead-name">${l.clientName}</div><div class="lead-company">${l.company||'No company'}</div></div>
+        <div class="status-badge ${l.status}">${l.status==='hot'?'🔥':l.status==='warm'?'🌡️':'❄️'} ${l.status.toUpperCase()}</div>
+      </div>
+      ${l.email?`<div class="lead-info">📧 ${l.email}</div>`:''}
+      ${l.phone?`<div class="lead-info">📱 ${l.phone}</div>`:''}
+      ${l.dealValue?`<div class="lead-value">💰 $${Number(l.dealValue).toLocaleString()}</div>`:''}
+      <div class="lead-actions">
+        <button class="la-btn blue" onclick="showToast('📞 Calling ${l.clientName}...')">📞 Call</button>
+        <button class="la-btn teal" onclick="showToast('💬 Message sent to ${l.clientName}')">💬 Message</button>
+        <button class="la-btn purple" onclick="openAddProposal()">📄 Proposal</button>
+      </div>
+    </div>`).join('');
+}
+
+// ── PROPOSALS ─────────────────────────────────
+function renderProposals() {
+  const el = document.getElementById('proposals-list');
+  if (!state.proposals.length) {
+    el.innerHTML=`<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">No proposals yet</div><div class="empty-sub">Create your first proposal to get started</div></div>`;
+    return;
+  }
+  const statusMap = { draft:['#6B7A99','📝 Draft'], sent:['#0057FF','📤 Sent'], viewed:['#FF9500','👁️ Viewed'], approved:['#00C896','✅ Approved'] };
+  el.innerHTML = state.proposals.map(p=>{
+    const [color,label] = statusMap[p.status]||['#6B7A99','❓ Unknown'];
+    return `<div class="proposal-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+        <div><div class="proposal-title">${p.title}</div><div class="proposal-template">${p.template} template</div></div>
+        <span style="background:${color}1a;color:${color};font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px">${label}</span>
+      </div>
+      <div class="proposal-stats">
+        <div class="pstat"><div class="pstat-num">${p.viewCount}</div><div class="pstat-label">Views</div></div>
+        <div class="pstat"><div class="pstat-num" style="color:${color};text-transform:capitalize;font-size:14px">${p.status}</div><div class="pstat-label">Status</div></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="la-btn blue" style="flex:1" onclick="showToast('👁️ Opening proposal...')">👁️ View</button>
+        <button class="la-btn teal" style="flex:1" onclick="showToast('🔗 Share link copied!')">🔗 Share</button>
+        <button class="la-btn purple" style="flex:1" onclick="showToast('✏️ Edit coming soon!')">✏️ Edit</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── ANALYTICS ─────────────────────────────────
+function updateAnalytics() {
+  const pts = state.points;
+  document.getElementById('an-points').textContent = pts;
+  document.getElementById('an-calls').textContent = Math.floor(pts/20);
+  document.getElementById('an-props').textContent = state.proposals.length;
+  document.getElementById('an-deals').textContent = 2;
+  const dailyPct = Math.min(Math.round((pts%100)/100*100),100);
+  const weeklyPct = Math.min(Math.round(pts/500*100),100);
+  document.getElementById('daily-pct').textContent = dailyPct+'%';
+  document.getElementById('weekly-pct').textContent = weeklyPct+'%';
+  setTimeout(()=>{
+    document.getElementById('daily-bar').style.width = dailyPct+'%';
+    document.getElementById('weekly-bar').style.width = weeklyPct+'%';
+  },100);
+
+  const lb = [
+    { name: state.user?.name||'You', pts, emoji:'🥇', bg:'#FFF7ED' },
+    { name:'Omar Hassan', pts:98, emoji:'🥈', bg:'#F8FAFF' },
+    { name:'Sarah J.', pts:74, emoji:'🥉', bg:'#F8FAFF' },
+    { name:'Lisa Chen', pts:45, emoji:'4️⃣', bg:'#F8FAFF' },
+  ];
+  document.getElementById('leaderboard').innerHTML = lb.map((r,i)=>`
+    <div class="lb-row">
+      <div class="lb-rank">${r.emoji}</div>
+      <div class="lb-avatar" style="background:${r.bg}">${r.name[0]}</div>
+      <div class="lb-name">${r.name}</div>
+      <div class="lb-pts">${r.pts} pts</div>
+    </div>`).join('');
+}
+
+// ── ADD LEAD ──────────────────────────────────
+function openAddLead() {
+  document.getElementById('nl-name').value='';
+  document.getElementById('nl-company').value='';
+  document.getElementById('nl-email').value='';
+  document.getElementById('nl-phone').value='';
+  document.getElementById('nl-value').value='';
+  state.selectedStatus='warm';
+  document.querySelectorAll('.status-pill').forEach(p=>{p.classList.remove('active');});
+  document.querySelector('.status-pill.warm').classList.add('active');
+  document.getElementById('add-lead-modal').classList.add('open');
+}
+
+function selectStatus(s,el) {
+  state.selectedStatus=s;
+  document.querySelectorAll('.status-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function saveLead() {
+  const name = document.getElementById('nl-name').value.trim();
+  if (!name) { showToast('⚠️ Client name is required'); return; }
+  const lead = {
+    id: Date.now(), clientName: name,
+    company: document.getElementById('nl-company').value.trim(),
+    email: document.getElementById('nl-email').value.trim(),
+    phone: document.getElementById('nl-phone').value.trim(),
+    dealValue: document.getElementById('nl-value').value,
+    status: state.selectedStatus, score: state.selectedStatus==='hot'?85:state.selectedStatus==='warm'?55:25,
+    nextFollowUpDate: null,
+  };
+  state.leads.unshift(lead);
+  state.points += 10;
+  closeModal('add-lead-modal');
+  renderLeads();
+  updateDashboard();
+  showToast('✅ Lead added! +10 points');
+}
+
+// ── ADD PROPOSAL ──────────────────────────────
+function openAddProposal() {
+  document.getElementById('np-title').value='';
+  document.getElementById('np-content').value='';
+  state.selectedTemplate='basic';
+  document.querySelectorAll('#template-picker .status-pill').forEach((p,i)=>{p.classList.toggle('active',i===0);});
+  document.getElementById('add-proposal-modal').classList.add('open');
+}
+
+function selectTemplate(t,el) {
+  state.selectedTemplate=t;
+  document.querySelectorAll('#template-picker .status-pill').forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function saveProposal() {
+  const title = document.getElementById('np-title').value.trim();
+  if (!title) { showToast('⚠️ Title is required'); return; }
+  const p = { id:Date.now(), title, template:state.selectedTemplate, content:document.getElementById('np-content').value, status:'draft', viewCount:0, createdAt:new Date().toISOString() };
+  state.proposals.unshift(p);
+  state.points += 15;
+  closeModal('add-proposal-modal');
+  renderProposals();
+  updateDashboard();
+  showToast('✅ Proposal created! +15 points');
+}
+
+// ── UTILS ─────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2800);
+}
+function toggleDarkMode(btn) {
+  btn.classList.toggle('on'); btn.classList.toggle('off');
+  state.darkMode = btn.classList.contains('on');
+  if (state.darkMode) {
+    document.documentElement.style.setProperty('--bg','#0D1421');
+    document.documentElement.style.setProperty('--surface','#1A2235');
+    document.documentElement.style.setProperty('--border','#2A3548');
+    document.documentElement.style.setProperty('--text','#F0F4FF');
+    document.documentElement.style.setProperty('--muted','#8899BB');
+  } else {
+    document.documentElement.style.setProperty('--bg','#F5F7FF');
+    document.documentElement.style.setProperty('--surface','#FFFFFF');
+    document.documentElement.style.setProperty('--border','#E8ECF4');
+    document.documentElement.style.setProperty('--text','#0D1421');
+    document.documentElement.style.setProperty('--muted','#6B7A99');
+  }
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click', e=>{ if(e.target===o) o.classList.remove('open'); });
+});
+</script>
+</body>
+</html>
